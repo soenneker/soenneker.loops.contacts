@@ -46,6 +46,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Loops.ClientUtil" Version="11.0.713" />
+        <PackageReference Include="Soenneker.Loops.ClientUtil" Version="11.0.714" />
     </ItemGroup>
 </Project>
