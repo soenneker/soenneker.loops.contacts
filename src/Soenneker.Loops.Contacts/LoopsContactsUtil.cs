@@ -7,7 +7,6 @@ using Soenneker.Loops.OpenApiClient;
 using Soenneker.Loops.OpenApiClient.Models;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,6 +15,18 @@ namespace Soenneker.Loops.Contacts;
 /// <inheritdoc cref="ILoopsContactsUtil" />
 public sealed class LoopsContactsUtil : ILoopsContactsUtil
 {
+    private static readonly Action<ILogger, string?, Exception?> _logCreateFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Failed to create contact in Loops.so for email {Email}");
+
+    private static readonly Action<ILogger, string?, Exception?> _logUpdateFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Failed to update contact in Loops.so for email {Email}");
+
+    private static readonly Action<ILogger, string?, Exception?> _logFindFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Failed to find contact in Loops.so for email {Email}");
+
+    private static readonly Action<ILogger, string?, Exception?> _logDeleteFailed =
+        LoggerMessage.Define<string?>(LogLevel.Error, default, "Failed to delete contact in Loops.so for email {Email}");
+
     private readonly ILoopsClientUtil _loopsClientUtil;
     private readonly ILogger<LoopsContactsUtil> _logger;
 
@@ -47,7 +58,7 @@ public sealed class LoopsContactsUtil : ILoopsContactsUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to create contact in Loops.so for email {Email}", email);
+            _logCreateFailed(_logger, email, ex);
             throw;
         }
     }
@@ -74,7 +85,7 @@ public sealed class LoopsContactsUtil : ILoopsContactsUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to update contact in Loops.so for email {Email}", email);
+            _logUpdateFailed(_logger, email, ex);
             throw;
         }
     }
@@ -86,11 +97,11 @@ public sealed class LoopsContactsUtil : ILoopsContactsUtil
             LoopsOpenApiClient client = await _loopsClientUtil.Get(cancellationToken).NoSync();
 
             List<Contact>? response = await client.V1.Contacts.Find.GetAsync(options => { options.QueryParameters.Email = email; }, cancellationToken).NoSync();
-            return response?.FirstOrDefault()?.Id;
+            return response is { Count: > 0 } ? response[0]?.Id : null;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to find contact in Loops.so for email {Email}", email);
+            _logFindFailed(_logger, email, ex);
             throw;
         }
     }
@@ -108,7 +119,7 @@ public sealed class LoopsContactsUtil : ILoopsContactsUtil
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to delete contact in Loops.so for email {Email}", email);
+            _logDeleteFailed(_logger, email, ex);
             throw;
         }
     }
